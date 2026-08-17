@@ -13,17 +13,20 @@ export function currentStatementMonth(transactions: Transaction[]) {
   return [...new Set(transactions.map((transaction) => transaction.statementMonth))].sort().at(-1) ?? "2026-06";
 }
 
-export function calculateSummary(data: AppData, month = currentStatementMonth(data.transactions)) {
+export function calculateSummary(data: AppData, month = currentStatementMonth(data.transactions), scope: "cumulative" | "month" = "cumulative") {
   const transactions = activeTransactions(data);
   const monthTransactions = transactions.filter((transaction) => transaction.statementMonth === month);
+  const settlementTransactions = scope === "month" ? monthTransactions : transactions;
   const shared = sum(monthTransactions.filter((transaction) => transaction.category === "Shared"));
-  const sharedPaidByJF = sum(monthTransactions.filter((transaction) => transaction.category === "Shared" && transaction.paidBy === "JF")) / 2;
-  const sharedPaidByJade = sum(monthTransactions.filter((transaction) => transaction.category === "Shared" && transaction.paidBy === "Jade")) / 2;
-  const jadePersonal = sum(monthTransactions.filter((transaction) => transaction.category === "Jade Personal" && transaction.paidBy === "JF"));
-  const jfPersonalPaidByJade = sum(monthTransactions.filter((transaction) => transaction.category === "JF Personal" && transaction.paidBy === "Jade"));
+  const settlementShared = sum(settlementTransactions.filter((transaction) => transaction.category === "Shared"));
+  const sharedPaidByJF = sum(settlementTransactions.filter((transaction) => transaction.category === "Shared" && transaction.paidBy === "JF")) / 2;
+  const sharedPaidByJade = sum(settlementTransactions.filter((transaction) => transaction.category === "Shared" && transaction.paidBy === "Jade")) / 2;
+  const jadePersonal = sum(settlementTransactions.filter((transaction) => transaction.category === "Jade Personal" && transaction.paidBy === "JF"));
+  const jfPersonalPaidByJade = sum(settlementTransactions.filter((transaction) => transaction.category === "JF Personal" && transaction.paidBy === "Jade"));
   const baby = sum(monthTransactions.filter((transaction) => transaction.category === "Baby"));
   const review = monthTransactions.filter((transaction) => transaction.category === "Review").length;
-  const rentCredits = sum(activeRentLedger(data));
+  const rentLedger = activeRentLedger(data);
+  const rentCredits = sum(scope === "month" ? rentLedger.filter((entry) => entry.date.slice(0, 7) === month) : rentLedger);
   const sharedOwedToJF = sharedPaidByJF - sharedPaidByJade;
   const jadePersonalOwedToJF = jadePersonal;
   const totalOwedToJF = sharedOwedToJF + jadePersonalOwedToJF - jfPersonalPaidByJade;
@@ -34,6 +37,7 @@ export function calculateSummary(data: AppData, month = currentStatementMonth(da
   return {
     month,
     shared,
+    settlementShared,
     sharedPaidByJF,
     sharedPaidByJade,
     jadePersonal,
@@ -286,7 +290,7 @@ function buildMonthlySummary(data: AppData) {
   const transactions = activeTransactions(data);
   const months = [...new Set(transactions.map((transaction) => transaction.statementMonth))].sort();
   return months.map((month) => {
-    const summary = calculateSummary(data, month);
+    const summary = calculateSummary(data, month, "month");
     return {
       month,
       sharedExpenses: summary.shared,

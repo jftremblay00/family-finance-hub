@@ -298,7 +298,7 @@ function Dashboard({
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Formula</p>
               <p className="mt-2 text-lg font-semibold tracking-[-0.02em]">JF-paid share - Jade-paid share + personal + carry-over - rent</p>
             </div>
-            <FormulaRow label="Total shared expenses" value={currency(summary.shared)} />
+            <FormulaRow label="Shared expenses since start" value={currency(summary.settlementShared)} />
             <FormulaRow label="Shared paid by JF, Jade owes half" value={currency(summary.sharedPaidByJF)} />
             <FormulaRow label="Shared paid by Jade, JF owes half" value={`-${currency(summary.sharedPaidByJade)}`} />
             <FormulaRow label="Jade personal owed to JF" value={currency(summary.jadePersonalOwedToJF)} />
@@ -347,7 +347,7 @@ function Dashboard({
           <InsightCard title="This month at a glance">
             <div className="space-y-5">
               <MiniRail label="Owed to JF" value={summary.totalOwedToJF} max={Math.max(summary.totalOwedToJF, summary.rentCredits)} />
-              <MiniRail label="Rent credits" value={summary.rentCredits} max={Math.max(summary.shared, summary.rentCredits)} />
+              <MiniRail label="Rent credits" value={summary.rentCredits} max={Math.max(summary.settlementShared, summary.rentCredits)} />
               <div className="rounded-lg border border-border/70 bg-muted/35 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Largest transaction</p>
                 <p className="mt-2 truncate text-sm font-semibold">{largestMonthly?.merchant ?? "No transactions"}</p>
