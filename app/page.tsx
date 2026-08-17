@@ -636,7 +636,7 @@ function Transactions({ data, updateData, selectedMonth }: { data: AppData; upda
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-border/70 bg-card p-3 text-sm text-muted-foreground">
-        Showing transactions from <span className="font-medium text-foreground">{data.settings.startDate}</span> onward. Card payments are excluded during import.
+        Showing transactions from <span className="font-medium text-foreground">{data.settings.startDate}</span> onward. Card payments are classified as Payment and excluded from expense math.
       </div>
       <Card>
         <CardHeader>

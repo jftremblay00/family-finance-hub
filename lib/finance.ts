@@ -51,9 +51,7 @@ export function calculateSummary(data: AppData, month = currentStatementMonth(da
 }
 
 export function activeTransactions(data: AppData) {
-  return data.transactions.filter(
-    (transaction) => !transaction.deletedAt && isOnOrAfterStartDate(transaction.date, data.settings.startDate) && !isCardPaymentLine(transaction.merchant, transaction.amount),
-  );
+  return data.transactions.filter((transaction) => !transaction.deletedAt && isOnOrAfterStartDate(transaction.date, data.settings.startDate));
 }
 
 export function activeRentLedger(data: AppData) {
@@ -189,7 +187,7 @@ export function parseStatementText(text: string, rules: Rule[], fileName = "BMO 
     const [, monthName, day, merchant, amountText] = match;
     const date = normalizeStatementDate(monthName, day, statementMonth);
     const amount = Number(amountText.replace(/[$,]/g, ""));
-    if (isCardPaymentLine(merchant, amount)) continue;
+    const isPayment = isCardPaymentLine(merchant, amount);
     const base = {
       id: `imp-${Date.now()}-${transactions.length}`,
       date,
@@ -205,7 +203,7 @@ export function parseStatementText(text: string, rules: Rule[], fileName = "BMO 
       sourceId,
       deletedAt: "",
     };
-    transactions.push(applyRules(base, rules));
+    transactions.push(isPayment ? { ...base, category: "Payment", tag: "Other" } : applyRules(base, rules));
   }
 
   return transactions;

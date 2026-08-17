@@ -1,4 +1,4 @@
-export type Category = "Shared" | "JF Personal" | "Jade Personal" | "Baby" | "Review";
+export type Category = "Shared" | "JF Personal" | "Jade Personal" | "Baby" | "Payment" | "Review";
 export type Tag =
   | "Grocery"
   | "Restaurant"
