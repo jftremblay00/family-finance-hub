@@ -1,7 +1,7 @@
 import { cardholderForMethod, classifyTransaction, isJadeCard, orderedRules, payerForMethod } from "./classify";
 import { babyCategories, categories, defaultRules, initialData, isDefaultRule, paymentMethods, registryStatuses, tags } from "./data";
 import { monthOf } from "./format";
-import { makeStatementSourceId } from "./statements";
+import { isBankTransferPayment, makeStatementSourceId } from "./statements";
 import type { AppData, BabyCategory, ClassifiedBy, ImportHistory, PaymentMethod, Person, Project, RegistryItem, RentEntry, Rule, SourceType, Transaction, Transfer } from "./types";
 
 const key = "family-finance-hub-data";
@@ -103,6 +103,12 @@ export function normalizeTransaction(row: Row, index = 0): Transaction {
     category = "Shared";
     classifiedBy = "jade-card";
     reviewReason = "Jade's card: always shared 50/50";
+  }
+  // A transfer from a bank account is JF paying the card bill: never spending, whatever it was marked as.
+  if (category !== "Payment" && isBankTransferPayment(text(row.merchant))) {
+    category = "Payment";
+    classifiedBy = "payment";
+    reviewReason = "Card payment from bank account";
   }
   if (category === "Review" && !reviewReason) reviewReason = "New merchant";
 

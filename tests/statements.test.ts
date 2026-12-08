@@ -128,3 +128,29 @@ describe("payment detection", () => {
     expect(month.net).toBe(50);
   });
 });
+
+describe("BMO bank transfer payments", () => {
+  const line = "TRSF FROM/DE ACCT/CPT 0831-XXXX-002";
+
+  it("is a card payment whatever the sign", () => {
+    expect(isCardPaymentLine(line, -1500)).toBe(true);
+    expect(isCardPaymentLine(line, 1500)).toBe(true);
+  });
+
+  it("is parsed from a statement as a payment, with CR read as a credit", () => {
+    const parsed = parseStatementText(`Apr 12 ${line} 1,500.00 CR\nApr 13 COSTCO WHOLESALE 20.00`, defaultRules, FILE);
+    expect(parsed[0]).toMatchObject({ category: "Payment", amount: -1500, merchant: line });
+    expect(parsed[1]).toMatchObject({ category: "Shared", amount: 20 });
+  });
+
+  it("fixes ones already saved in review or marked JF personal", async () => {
+    const { normalizeData } = await import("@/lib/storage");
+    const d = normalizeData({
+      transactions: [
+        { id: "p1", date: "2026-04-12", merchant: line, amount: 1500, paymentMethod: "Mastercard JF", category: "Review", sourceType: "statement", sourceId: "s" },
+        { id: "p2", date: "2026-05-12", merchant: line, amount: -900, paymentMethod: "Mastercard JF", category: "JF Personal", sourceType: "statement", sourceId: "s" },
+      ],
+    });
+    expect(d.transactions.map((t) => t.category)).toEqual(["Payment", "Payment"]);
+  });
+});

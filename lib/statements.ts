@@ -22,7 +22,14 @@ export function transactionFingerprint(transaction: Pick<Transaction, "date" | "
   return [transaction.date, transaction.merchant.toUpperCase().replace(/\s+/g, " ").trim(), transaction.amount.toFixed(2), transaction.cardholder].join("|");
 }
 
+/** BMO shows a payment from a bank account as "TRSF FROM/DE ACCT/CPT 0831-XXXX-002". */
+export function isBankTransferPayment(merchant: string) {
+  const normalized = merchant.toUpperCase().replace(/\s+/g, " ").trim();
+  return /\bTRSF\s+(FROM|DE)\b/.test(normalized) || /\bACCT\s*\/\s*CPT\b/.test(normalized);
+}
+
 export function isCardPaymentLine(merchant: string, amount: number) {
+  if (isBankTransferPayment(merchant)) return true;
   const normalized = merchant.toUpperCase().replace(/\s+/g, " ").trim();
   const paymentPattern =
     /\b(PAYMENT RECEIVED|THANK YOU|AUTOMATIC PAYMENT|AUTO PAYMENT|ONLINE PAYMENT|BILL PAYMENT|PREAUTHORIZED PAYMENT|PRE-AUTHORIZED PAYMENT|CREDIT CARD PAYMENT|PAIEMENT|MERCI)\b/;
@@ -80,14 +87,16 @@ export function parseStatementText(text: string, rules: Rule[], fileName = "BMO 
     if (/jade/i.test(line) && /card ?holder|transactions|account|card number/i.test(line)) cardholder = "Jade";
     if (/\bJF\b|jean|fred/i.test(line) && /card ?holder|transactions|account|card number/i.test(line)) cardholder = "JF";
 
-    const match = line.match(/\b([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s+(.+?)\s+(-?\$?\d{1,3}(?:,\d{3})*(?:\.\d{2}))\b/);
+    const match = line.match(/\b([A-Z][a-z]{2,8})\.?\s+(\d{1,2})\s+(.+?)\s+(-?\$?\d{1,3}(?:,\d{3})*(?:\.\d{2}))\b(?:\s*(CR)\b)?/);
     if (!match) continue;
-    const [, monthName, day, rawMerchant, amountText] = match;
+    const [, monthName, day, rawMerchant, amountText, creditMark] = match;
     if (!MONTHS.some((name) => monthName.toLowerCase().startsWith(name))) continue;
 
     // BMO lists transaction date then posting date: drop a leading second date from the description.
     const merchant = rawMerchant.replace(/^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+\d{1,2}\s+/i, "").trim().toUpperCase();
-    const amount = Number(amountText.replace(/[$,]/g, ""));
+    // Credits can be printed as "1,500.00 CR" instead of with a minus sign.
+    const parsedAmount = Number(amountText.replace(/[$,]/g, ""));
+    const amount = creditMark ? -Math.abs(parsedAmount) : parsedAmount;
     const paymentMethod = cardholder === "Jade" ? ("Mastercard Jade" as const) : ("Mastercard JF" as const);
     const base = {
       id: `stmt-${stamp}-${transactions.length}`,
