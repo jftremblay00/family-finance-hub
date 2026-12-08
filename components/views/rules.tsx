@@ -58,11 +58,9 @@ export function RulesView({ data, update }: ViewProps) {
           </FieldLabel>
           <FieldLabel label="Counts as">
             <Select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as Category })}>
-              {categories
-                .filter((category) => category !== "Payment")
-                .map((category) => (
-                  <option key={category}>{category}</option>
-                ))}
+              {categories.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
             </Select>
           </FieldLabel>
           <FieldLabel label="Tag">
@@ -99,11 +97,9 @@ function RuleList({ title, rules, patch, onDelete }: { title: string; rules: Rul
             </div>
             {onDelete ? (
               <Select value={rule.category} onChange={(event) => patch(rule.id, { category: event.target.value as Category })}>
-                {categories
-                  .filter((category) => category !== "Payment")
-                  .map((category) => (
-                    <option key={category}>{category}</option>
-                  ))}
+                {categories.map((category) => (
+                  <option key={category}>{category}</option>
+                ))}
               </Select>
             ) : (
               <StatusBadge tone={rule.category === "Shared" ? "mint" : "coral"}>{rule.category}</StatusBadge>

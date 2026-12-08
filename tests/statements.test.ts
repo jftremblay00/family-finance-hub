@@ -111,3 +111,20 @@ describe("importing", () => {
     expect(next.registry[0].transactionId).toBe("");
   });
 });
+
+describe("payment detection", () => {
+  it("treats credits from a bank transfer as card payments", () => {
+    expect(isCardPaymentLine("TRSF FROM/DE ACCT/CPT 1234-5678", -1500)).toBe(true);
+    expect(isCardPaymentLine("PAIEMENT RECU - MERCI", -1500)).toBe(true);
+    expect(isCardPaymentLine("TRANSFER FEE", 5)).toBe(false);
+  });
+
+  it("payments are left out of spending and the balance", async () => {
+    const { buildMonth } = await import("@/lib/settlement");
+    const d = data({ transactions: [tx({ amount: -1200, category: "Payment", merchant: "TRSF FROM ACCT" }), tx({ amount: 100 })] });
+    const month = buildMonth(d, "2026-03", 0, "2026-02");
+    expect(month.sharedTotal).toBe(100);
+    expect(month.jfPersonal).toBe(0);
+    expect(month.net).toBe(50);
+  });
+});

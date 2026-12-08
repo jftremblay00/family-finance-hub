@@ -117,6 +117,8 @@ export function isRestaurantLike(merchant: string) {
  */
 export function classifyTransaction(transaction: ClassifyInput, rules: Rule[], isPayment = false): Classification {
   if (isPayment) return { category: "Payment", tag: "Other", classifiedBy: "payment", reviewReason: "Card payment" };
+  const paymentRule = rules.find((item) => item.autoApply && item.category === "Payment" && ruleMatches(item, transaction.merchant));
+  if (paymentRule) return { category: "Payment", tag: "Other", classifiedBy: "rule", reviewReason: `Card payment rule: ${firstPattern(paymentRule)}` };
   if (isJadeCard(transaction)) return { category: "Shared", tag: guessTag(transaction.merchant), classifiedBy: "jade-card", reviewReason: "Jade's card: always shared 50/50" };
 
   const rule = rules.find((item) => item.autoApply && ruleMatches(item, transaction.merchant));

@@ -81,3 +81,12 @@ describe("JF's card merchant rules", () => {
     expect(classifyTransaction({ merchant: "WALMART #12", amount: 20, paymentMethod: "Mastercard JF" }, orderedRules([...defaultRules, override])).category).toBe("JF Personal");
   });
 });
+
+describe("card payments", () => {
+  it("a remembered payment rule marks future lines as payments, even on Jade's card", () => {
+    const rule = createRule("ONLINE BANKING TRSF 1234", "Payment", "Other");
+    const rules = orderedRules([...defaultRules, rule]);
+    expect(classifyTransaction({ merchant: "ONLINE BANKING TRSF 5678", amount: -900, paymentMethod: "Mastercard JF" }, rules).category).toBe("Payment");
+    expect(classifyTransaction({ merchant: "ONLINE BANKING TRSF 5678", amount: -900, paymentMethod: "Mastercard Jade" }, rules).category).toBe("Payment");
+  });
+});

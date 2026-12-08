@@ -28,7 +28,7 @@ export function isCardPaymentLine(merchant: string, amount: number) {
     /\b(PAYMENT RECEIVED|THANK YOU|AUTOMATIC PAYMENT|AUTO PAYMENT|ONLINE PAYMENT|BILL PAYMENT|PREAUTHORIZED PAYMENT|PRE-AUTHORIZED PAYMENT|CREDIT CARD PAYMENT|PAIEMENT|MERCI)\b/;
   if (paymentPattern.test(normalized)) return true;
   // A credit that says PAYMENT/PMT is a payment. Other credits (refunds) stay in the ledger.
-  return amount < 0 && /\b(PAYMENT|PAY|PMT|PYMT)\b/.test(normalized);
+  return amount < 0 && /\b(PAYMENT|PAY|PMT|PYMT|PAIEMENT|TRSF|TRANSFER|VIREMENT)\b/.test(normalized);
 }
 
 /** Statement lines show "Dec 28" without a year: a January statement can contain December charges. */

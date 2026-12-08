@@ -29,7 +29,7 @@ export function ReviewView({ data, update }: ViewProps) {
         rules: rule ? [rule, ...current.rules] : current.rules,
         transactions: current.transactions.map((item) => (item.id === transaction.id ? { ...item, category, tag, babyCategory, classifiedBy: "manual" as const, reviewReason: "Set by hand" } : item)),
       };
-    }, remember ? `Saved, and ${transaction.merchant.split(" ")[0]} will be ${category} from now on` : `Marked ${category}`);
+    }, remember ? `Saved, and ${transaction.merchant.split(" ")[0]} will be ${category === "Payment" ? "a card payment" : category} from now on` : category === "Payment" ? "Marked as a card payment" : `Marked ${category}`);
   }
 
   function reapply() {
@@ -112,7 +112,7 @@ function ReviewItem({
             Remember merchant
           </label>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Button onClick={() => onClassify(transaction, "Shared", tag, babyCategory, remember)}>Shared</Button>
           <Button variant="secondary" onClick={() => onClassify(transaction, "JF Personal", tag, babyCategory, remember)}>
             JF personal
@@ -120,7 +120,11 @@ function ReviewItem({
           <Button variant="secondary" onClick={() => onClassify(transaction, "Jade Personal", tag, babyCategory, remember)}>
             Jade personal
           </Button>
+          <Button variant="ghost" className="border border-dashed border-border" onClick={() => onClassify(transaction, "Payment", "Other", "", remember)}>
+            Card payment
+          </Button>
         </div>
+        <p className="text-xs text-muted-foreground">Card payment = JF paying the Mastercard bill. It isn&apos;t spending and doesn&apos;t change the balance.</p>
       </CardContent>
     </Card>
   );
